@@ -1,0 +1,1065 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AERO INNOVATION LAB // COMMAND HUB</title>
+  <style>
+    :root {
+      --bg-0: #02040a;
+      --bg-1: #060b18;
+      --panel: rgba(8, 16, 32, 0.72);
+      --panel-strong: rgba(12, 24, 48, 0.88);
+      --line: rgba(56, 189, 248, 0.18);
+      --line-hot: rgba(0, 240, 255, 0.65);
+      --cyan: #00f0ff;
+      --indigo: #7c3aed;
+      --emerald: #10f5a0;
+      --amber: #ffbe0b;
+      --text: #e6f1ff;
+      --muted: #7f9bb8;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html {
+      scroll-behavior: smooth;
+    }
+
+    body {
+      font-family: var(--sans);
+      background: var(--bg-0);
+      color: var(--text);
+      min-height: 100vh;
+      overflow-x: hidden;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* Interactive Canvas Backdrop */
+    #neural-bg {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 0;
+      pointer-events: none;
+    }
+
+    /* Subtle CRT Scanline + Radial Vignette */
+    .hud-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 1;
+      pointer-events: none;
+      background:
+        radial-gradient(circle at 50% -10%, rgba(0, 240, 255, 0.14), transparent 48%),
+        radial-gradient(circle at 85% 85%, rgba(124, 58, 237, 0.14), transparent 42%),
+        repeating-linear-gradient(
+          to bottom,
+          rgba(255, 255, 255, 0.015) 0px,
+          rgba(255, 255, 255, 0.015) 1px,
+          transparent 1px,
+          transparent 3px
+        );
+    }
+
+    .shell {
+      position: relative;
+      z-index: 2;
+      max-width: 1180px;
+      margin: 0 auto;
+      padding: 24px 20px 80px;
+    }
+
+    /* Top Telemetry Bar */
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 14px 20px;
+      border: 1px solid var(--line);
+      background: rgba(5, 11, 24, 0.72);
+      backdrop-filter: blur(14px);
+      border-radius: 14px;
+      margin-bottom: 52px;
+      flex-wrap: wrap;
+      gap: 14px;
+      box-shadow: 0 0 32px rgba(0, 240, 255, 0.06);
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      font-family: var(--mono);
+      font-weight: 700;
+      letter-spacing: 0.14em;
+      font-size: 0.9rem;
+      color: var(--text);
+    }
+
+    .brand-core {
+      width: 34px;
+      height: 34px;
+      border-radius: 8px;
+      border: 1px solid var(--cyan);
+      background: linear-gradient(135deg, rgba(0, 240, 255, 0.2), rgba(124, 58, 237, 0.25));
+      display: grid;
+      place-items: center;
+      color: var(--cyan);
+      font-size: 0.95rem;
+      box-shadow: 0 0 18px rgba(0, 240, 255, 0.35), inset 0 0 10px rgba(0, 240, 255, 0.2);
+    }
+
+    .telemetry {
+      display: flex;
+      align-items: center;
+      gap: 18px;
+      font-family: var(--mono);
+      font-size: 0.76rem;
+      color: var(--muted);
+      flex-wrap: wrap;
+    }
+
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      color: var(--emerald);
+      padding: 4px 10px;
+      border-radius: 999px;
+      border: 1px solid rgba(16, 245, 160, 0.35);
+      background: rgba(16, 245, 160, 0.08);
+    }
+
+    .pulse-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--emerald);
+      box-shadow: 0 0 10px var(--emerald);
+      animation: pulse 1.8s infinite;
+    }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.4; transform: scale(0.8); }
+    }
+
+    .nav-links {
+      display: flex;
+      gap: 16px;
+      align-items: center;
+    }
+
+    .nav-links a {
+      font-family: var(--mono);
+      font-size: 0.78rem;
+      color: var(--muted);
+      text-decoration: none;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      transition: color 0.2s, text-shadow 0.2s;
+    }
+
+    .nav-links a:hover {
+      color: var(--cyan);
+      text-shadow: 0 0 10px rgba(0, 240, 255, 0.6);
+    }
+
+    /* Hero Section */
+    .hero {
+      text-align: center;
+      max-width: 780px;
+      margin: 0 auto 38px;
+    }
+
+    .hero-kicker {
+      display: inline-block;
+      font-family: var(--mono);
+      font-size: 0.75rem;
+      letter-spacing: 0.22em;
+      text-transform: uppercase;
+      color: var(--cyan);
+      margin-bottom: 16px;
+      padding: 5px 14px;
+      border: 1px solid rgba(0, 240, 255, 0.3);
+      border-radius: 999px;
+      background: rgba(0, 240, 255, 0.06);
+    }
+
+    .hero h1 {
+      font-size: clamp(2.2rem, 6vw, 4.1rem);
+      font-weight: 800;
+      letter-spacing: -0.03em;
+      line-height: 1.06;
+      margin-bottom: 18px;
+      background: linear-gradient(120deg, #ffffff 20%, #7dd3fc 60%, #a78bfa 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .hero p {
+      color: var(--muted);
+      font-size: 1.06rem;
+      max-width: 600px;
+      margin: 0 auto;
+      line-height: 1.6;
+    }
+
+    .powered-line {
+      margin-top: 16px;
+      font-family: var(--mono);
+      font-size: 0.76rem;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+
+    .powered-line strong {
+      color: var(--cyan);
+      font-weight: 700;
+    }
+
+    .creator-line {
+      margin-top: 6px;
+      font-family: var(--mono);
+      font-size: 0.72rem;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+
+    .creator-line span {
+      color: var(--text);
+    }
+
+    /* Mini Live Stats Strip */
+    .stats-strip {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 14px;
+      max-width: 640px;
+      margin: 0 auto 44px;
+    }
+
+    .stat-box {
+      border: 1px solid var(--line);
+      background: rgba(8, 16, 32, 0.62);
+      backdrop-filter: blur(12px);
+      border-radius: 12px;
+      padding: 12px 14px;
+      text-align: center;
+      transition: border-color 0.2s, transform 0.2s;
+    }
+
+    .stat-box:hover {
+      border-color: var(--cyan);
+      transform: translateY(-2px);
+    }
+
+    .stat-val {
+      font-family: var(--mono);
+      font-size: 1.35rem;
+      font-weight: 700;
+      color: #fff;
+    }
+
+    .stat-val.live-c { color: var(--emerald); }
+    .stat-val.up-c { color: #c4b5fd; }
+
+    .stat-lbl {
+      font-family: var(--mono);
+      font-size: 0.68rem;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+
+    /* Command Control Bar */
+    .controls {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 14px;
+      margin-bottom: 28px;
+      flex-wrap: wrap;
+    }
+
+    .filters {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .filter-btn {
+      font-family: var(--mono);
+      font-size: 0.76rem;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      padding: 8px 15px;
+      border-radius: 8px;
+      border: 1px solid var(--line);
+      background: rgba(8, 16, 32, 0.65);
+      color: var(--muted);
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    .filter-btn:hover,
+    .filter-btn.active {
+      color: var(--cyan);
+      border-color: var(--cyan);
+      background: rgba(0, 240, 255, 0.1);
+      box-shadow: 0 0 16px rgba(0, 240, 255, 0.18);
+    }
+
+    .search-wrap {
+      position: relative;
+      width: 290px;
+      max-width: 100%;
+    }
+
+    .search-wrap::before {
+      content: ">_";
+      position: absolute;
+      left: 12px;
+      top: 50%;
+      transform: translateY(-50%);
+      font-family: var(--mono);
+      font-size: 0.78rem;
+      color: var(--cyan);
+    }
+
+    .search-hint {
+      position: absolute;
+      right: 10px;
+      top: 50%;
+      transform: translateY(-50%);
+      font-family: var(--mono);
+      font-size: 0.68rem;
+      color: var(--muted);
+      border: 1px solid var(--line);
+      padding: 1px 6px;
+      border-radius: 4px;
+      pointer-events: none;
+    }
+
+    .search-box {
+      width: 100%;
+      padding: 9px 34px 9px 36px;
+      border-radius: 8px;
+      border: 1px solid var(--line);
+      background: rgba(5, 11, 24, 0.85);
+      color: var(--text);
+      font-family: var(--mono);
+      font-size: 0.82rem;
+      outline: none;
+      transition: border-color 0.2s, box-shadow 0.2s;
+    }
+
+    .search-box:focus {
+      border-color: var(--cyan);
+      box-shadow: 0 0 18px rgba(0, 240, 255, 0.2);
+    }
+
+    /* Futuristic Card Grid */
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+      gap: 24px;
+      perspective: 1200px;
+    }
+
+    .card {
+      position: relative;
+      border-radius: 16px;
+      padding: 24px;
+      background: var(--panel);
+      backdrop-filter: blur(16px);
+      border: 1px solid var(--line);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      overflow: hidden;
+      transform-style: preserve-3d;
+      animation: fadeUp 0.4s ease both;
+      transition: transform 0.15s ease-out, border-color 0.25s ease, box-shadow 0.25s ease;
+    }
+
+    @keyframes fadeUp {
+      from { opacity: 0; transform: translateY(14px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* Cursor spotlight */
+    .card::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: radial-gradient(
+        420px circle at var(--mx, 50%) var(--my, 50%),
+        rgba(0, 240, 255, 0.16),
+        transparent 45%
+      );
+      opacity: 0;
+      transition: opacity 0.25s ease;
+      pointer-events: none;
+    }
+
+    /* HUD corner accents */
+    .card::after {
+      content: "";
+      position: absolute;
+      top: 0;
+      right: 0;
+      width: 28px;
+      height: 28px;
+      border-top: 2px solid var(--cyan);
+      border-right: 2px solid var(--cyan);
+      border-top-right-radius: 16px;
+      opacity: 0.35;
+      transition: opacity 0.25s;
+      pointer-events: none;
+    }
+
+    .card:hover {
+      border-color: var(--line-hot);
+      box-shadow: 0 18px 42px rgba(0, 0, 0, 0.55), 0 0 28px rgba(0, 240, 255, 0.16);
+    }
+
+    .card:hover::before,
+    .card:hover::after {
+      opacity: 1;
+    }
+
+    .card-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 18px;
+      gap: 10px;
+    }
+
+    .card-code {
+      font-family: var(--mono);
+      font-size: 0.72rem;
+      letter-spacing: 0.14em;
+      color: var(--muted);
+    }
+
+    .badge {
+      font-family: var(--mono);
+      font-size: 0.68rem;
+      font-weight: 700;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      padding: 4px 10px;
+      border-radius: 6px;
+      border: 1px solid;
+    }
+
+    .badge.live {
+      color: var(--emerald);
+      border-color: rgba(16, 245, 160, 0.4);
+      background: rgba(16, 245, 160, 0.08);
+    }
+
+    .badge.beta {
+      color: var(--amber);
+      border-color: rgba(255, 190, 11, 0.4);
+      background: rgba(255, 190, 11, 0.08);
+    }
+
+    .badge.upcoming {
+      color: #c4b5fd;
+      border-color: rgba(167, 139, 250, 0.4);
+      background: rgba(167, 139, 250, 0.08);
+    }
+
+    .card-head {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 12px;
+    }
+
+    .card-icon {
+      width: 44px;
+      height: 44px;
+      border-radius: 10px;
+      border: 1px solid rgba(0, 240, 255, 0.28);
+      background: rgba(0, 240, 255, 0.07);
+      display: grid;
+      place-items: center;
+      font-size: 1.35rem;
+      flex-shrink: 0;
+    }
+
+    .card h2 {
+      font-size: 1.25rem;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+      color: #ffffff;
+    }
+
+    .card p {
+      color: var(--muted);
+      font-size: 0.92rem;
+      line-height: 1.55;
+      margin-bottom: 18px;
+    }
+
+    .tags {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px;
+      margin-bottom: 22px;
+    }
+
+    .tag {
+      font-family: var(--mono);
+      font-size: 0.7rem;
+      color: #93c5fd;
+      border: 1px solid rgba(147, 197, 253, 0.2);
+      background: rgba(15, 23, 42, 0.65);
+      padding: 3px 8px;
+      border-radius: 5px;
+    }
+
+    .card-actions {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      margin-top: auto;
+      position: relative;
+      z-index: 2;
+    }
+
+    .btn {
+      flex: 1;
+      text-align: center;
+      text-decoration: none;
+      font-family: var(--mono);
+      font-size: 0.78rem;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      padding: 10px 14px;
+      border-radius: 8px;
+      transition: all 0.2s ease;
+      white-space: nowrap;
+      cursor: pointer;
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg, #00f0ff, #3b82f6);
+      color: #020617;
+      box-shadow: 0 0 18px rgba(0, 240, 255, 0.28);
+    }
+
+    .btn-primary:hover {
+      box-shadow: 0 0 26px rgba(0, 240, 255, 0.55);
+      filter: brightness(1.08);
+    }
+
+    .btn-secondary {
+      border: 1px solid var(--line);
+      color: var(--text);
+      background: rgba(255, 255, 255, 0.03);
+    }
+
+    .btn-secondary:hover {
+      border-color: var(--cyan);
+      color: var(--cyan);
+    }
+
+    .btn-locked {
+      border: 1px dashed rgba(148, 163, 184, 0.3);
+      color: var(--muted);
+      background: rgba(255, 255, 255, 0.02);
+      pointer-events: none;
+    }
+
+    .empty-state {
+      grid-column: 1 / -1;
+      text-align: center;
+      padding: 48px 20px;
+      font-family: var(--mono);
+      color: var(--muted);
+      border: 1px dashed var(--line);
+      border-radius: 14px;
+      background: rgba(8, 16, 32, 0.5);
+    }
+
+    /* Footer / Support Bar */
+    footer {
+      margin-top: 68px;
+      padding: 24px;
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      background: rgba(5, 11, 24, 0.72);
+      backdrop-filter: blur(14px);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 18px;
+      font-family: var(--mono);
+      font-size: 0.78rem;
+      color: var(--muted);
+    }
+
+    .footer-brand {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .footer-brand strong {
+      color: var(--cyan);
+      letter-spacing: 0.08em;
+    }
+
+    .footer-brand .byline {
+      color: var(--text);
+    }
+
+    .footer-support {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .support-link {
+      color: var(--cyan);
+      text-decoration: none;
+      padding: 7px 12px;
+      border: 1px solid rgba(0, 240, 255, 0.3);
+      border-radius: 8px;
+      background: rgba(0, 240, 255, 0.06);
+      transition: all 0.2s;
+    }
+
+    .support-link:hover {
+      background: rgba(0, 240, 255, 0.14);
+      box-shadow: 0 0 14px rgba(0, 240, 255, 0.25);
+    }
+
+    .copy-btn {
+      font-family: var(--mono);
+      font-size: 0.74rem;
+      color: var(--text);
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid var(--line);
+      padding: 7px 12px;
+      border-radius: 8px;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    .copy-btn:hover {
+      border-color: var(--cyan);
+      color: var(--cyan);
+    }
+
+    /* Toast Notification */
+    .toast {
+      position: fixed;
+      bottom: 24px;
+      left: 50%;
+      transform: translateX(-50%) translateY(20px);
+      background: rgba(8, 16, 32, 0.94);
+      border: 1px solid var(--emerald);
+      color: var(--emerald);
+      font-family: var(--mono);
+      font-size: 0.78rem;
+      padding: 10px 18px;
+      border-radius: 10px;
+      box-shadow: 0 0 24px rgba(16, 245, 160, 0.25);
+      opacity: 0;
+      pointer-events: none;
+      transition: all 0.25s ease;
+      z-index: 50;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+  </style>
+</head>
+<body>
+  <canvas id="neural-bg"></canvas>
+  <div class="hud-overlay"></div>
+
+  <div class="shell">
+    <header>
+      <div class="brand">
+        <div class="brand-core">Δ</div>
+        <span>AERO INNOVATION LAB</span>
+      </div>
+      <div class="telemetry">
+        <span class="status-pill"><span class="pulse-dot"></span> SYSTEMS ONLINE</span>
+        <span id="clock">00:00:00</span>
+      </div>
+      <nav class="nav-links">
+        <a href="https://github.com/Aseef-Hub" target="_blank" rel="noopener">GitHub</a>
+        <a href="mailto:aero.innovationlab@gmail.com">Support</a>
+      </nav>
+    </header>
+
+    <section class="hero">
+      <div class="hero-kicker">Central Command Portal &middot; v2.0</div>
+      <h1>Every Build. One Grid.</h1>
+      <p>Direct neural-deck navigation to our desktop executables, web laboratories, cross-device systems, and upcoming public drops.</p>
+      <div class="powered-line">POWERED BY <strong>HOQUESTATION</strong></div>
+      <div class="creator-line">CREATED BY <span>ASEEFUL HOQUE</span></div>
+    </section>
+
+    <div class="stats-strip">
+      <div class="stat-box">
+        <div class="stat-val" id="statTotal">0</div>
+        <div class="stat-lbl">Total Nodes</div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-val live-c" id="statLive">0</div>
+        <div class="stat-lbl">Live Modules</div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-val up-c" id="statUp">0</div>
+        <div class="stat-lbl">Upcoming</div>
+      </div>
+    </div>
+
+    <div class="controls">
+      <div class="filters">
+        <button class="filter-btn active" data-filter="all">All Nodes</button>
+        <button class="filter-btn" data-filter="live">Live</button>
+        <button class="filter-btn" data-filter="beta">Beta / Dev</button>
+        <button class="filter-btn" data-filter="upcoming">Upcoming</button>
+      </div>
+      <div class="search-wrap">
+        <input type="text" id="searchInput" class="search-box" placeholder="filter modules..." />
+        <span class="search-hint">/</span>
+      </div>
+    </div>
+
+    <main class="grid" id="projectGrid"></main>
+
+    <footer>
+      <div class="footer-brand">
+        <strong>POWERED BY HOQUESTATION</strong>
+        <span class="byline">Created by Aseeful Hoque</span>
+        <span>&copy; <span id="year"></span> AERO INNOVATION LAB // PUBLIC INDEX</span>
+      </div>
+      <div class="footer-support">
+        <a class="support-link" href="mailto:aero.innovationlab@gmail.com">aero.innovationlab@gmail.com</a>
+        <button class="copy-btn" id="copyEmailBtn">Copy Email</button>
+      </div>
+    </footer>
+  </div>
+
+  <div class="toast" id="toast">✓ Support email copied to clipboard</div>
+
+  <script>
+    /*
+    ===========================================================================
+      >>> PROJECTS DATA SECTION <<<
+      To add a new site/app, simply paste a new object inside the array below!
+
+      TEMPLATE TO PASTE:
+      {
+        code: "SYS-005",                     // Any short ID
+        name: "Project Name",                // Card Title
+        icon: "⚡",                          // Emoji icon
+        status: "live",                      // "live" | "beta" | "upcoming"
+        statusLabel: "Live",                 // Text shown on badge
+        description: "Short description.",   // 1-2 lines
+        tags: ["Web", "Tool"],               // Small tech tags
+        primaryUrl: "https://your-link.com", // Main button link ("" to lock)
+        primaryText: "Launch",               // Main button text
+        secondaryUrl: "",                    // Optional 2nd button link
+        secondaryText: ""                    // Optional 2nd button text
+      },
+    ===========================================================================
+    */
+    const PROJECTS = [
+      // --- CARD 1: AEROLINK M01 ---
+      {
+        code: "SYS-001",
+        name: "AeroLink M01",
+        icon: "🔗",
+        status: "live",
+        statusLabel: "Live Release",
+        description: "Next-gen cross-device HCI suite featuring palm-tracked mouse control, custom air gestures, and high-speed local Wi-Fi transfers.",
+        tags: ["Windows .exe", "Android .apk", "HCI"],
+        primaryUrl: "https://hoquestation.github.io/m01/",
+        primaryText: "Open Hub",
+        secondaryUrl: "",
+        secondaryText: ""
+      },
+
+      // --- CARD 2: VIRTUAL PHYSICS LABORATORY (VPL) ---
+      {
+        code: "SYS-002",
+        name: "Virtual Physics Lab",
+        icon: "⚛️",
+        status: "live",
+        statusLabel: "Live v0.9",
+        description: "Interactive desktop simulation engine for double-slit interference, black-hole lensing, optics, and custom physics experiments.",
+        tags: ["Windows .exe", "Simulation", "VPL"],
+        primaryUrl: "https://virtualphysiclaboratory.github.io/VPL-WEB.RELEASE/",
+        primaryText: "Get VPL",
+        secondaryUrl: "",
+        secondaryText: ""
+      },
+
+      // --- CARD 3: CANIO FORECAST ---
+      {
+        code: "SYS-003",
+        name: "Canio ForeCast",
+        icon: "🌦️",
+        status: "live",
+        statusLabel: "Live Web",
+        description: "GPS-enabled atmospheric weather web application engineered with reactive themes and custom vector iconography.",
+        tags: ["Web App", "GPS", "Live Data"],
+        primaryUrl: "https://canio-forecast.github.io/Canio--ForeCast/",
+        primaryText: "Launch App",
+        secondaryUrl: "",
+        secondaryText: ""
+      },
+
+      // --- CARD 4: FUTURE PUBLIC DROP ---
+      {
+        code: "SYS-004",
+        name: "Next Public Drop",
+        icon: "🛰️",
+        status: "upcoming",
+        statusLabel: "Encrypted",
+        description: "Reserved node for upcoming public tools, web apps, and experimental releases from the lab.",
+        tags: ["2027", "Roadmap"],
+        primaryUrl: "",
+        primaryText: "Standby",
+        secondaryUrl: "",
+        secondaryText: ""
+      }
+
+      // >>> PASTE NEW PROJECT OBJECTS BELOW THIS LINE <<<
+    ];
+    /* ===================== END OF PROJECTS DATA SECTION ===================== */
+
+    const SUPPORT_EMAIL = "aero.innovationlab@gmail.com";
+    const grid = document.getElementById("projectGrid");
+    const searchInput = document.getElementById("searchInput");
+    const filterButtons = document.querySelectorAll(".filter-btn");
+    const toast = document.getElementById("toast");
+    let activeFilter = "all";
+
+    // Live Clock, Year & Stats
+    document.getElementById("year").textContent = new Date().getFullYear();
+    document.getElementById("statTotal").textContent = PROJECTS.length;
+    document.getElementById("statLive").textContent = PROJECTS.filter((p) => p.status === "live").length;
+    document.getElementById("statUp").textContent = PROJECTS.filter((p) => p.status === "upcoming" || p.status === "beta").length;
+
+    function updateClock() {
+      const now = new Date();
+      document.getElementById("clock").textContent = now.toTimeString().split(" ")[0];
+    }
+    updateClock();
+    setInterval(updateClock, 1000);
+
+    // Copy Support Email Toast
+    document.getElementById("copyEmailBtn").addEventListener("click", () => {
+      navigator.clipboard?.writeText(SUPPORT_EMAIL).then(() => {
+        toast.classList.add("show");
+        setTimeout(() => toast.classList.remove("show"), 2200);
+      });
+    });
+
+    // Keyboard shortcut: "/" to search, "Esc" to clear
+    window.addEventListener("keydown", (e) => {
+      if (e.key === "/" && document.activeElement !== searchInput) {
+        e.preventDefault();
+        searchInput.focus();
+      } else if (e.key === "Escape" && document.activeElement === searchInput) {
+        searchInput.value = "";
+        searchInput.blur();
+        renderProjects();
+      }
+    });
+
+    // Render Project Cards
+    function renderProjects() {
+      const q = searchInput.value.trim().toLowerCase();
+
+      const filtered = PROJECTS.filter((p) => {
+        const matchFilter = activeFilter === "all" || p.status === activeFilter;
+        const matchQuery =
+          p.name.toLowerCase().includes(q) ||
+          p.code.toLowerCase().includes(q) ||
+          p.description.toLowerCase().includes(q) ||
+          p.tags.some((t) => t.toLowerCase().includes(q));
+        return matchFilter && matchQuery;
+      });
+
+      if (!filtered.length) {
+        grid.innerHTML = `<div class="empty-state">// NO MATCHING MODULES FOUND IN INDEX</div>`;
+        return;
+      }
+
+      grid.innerHTML = filtered
+        .map((p, idx) => {
+          const tags = p.tags.map((t) => `<span class="tag">${t}</span>`).join("");
+          const primaryBtn = p.primaryUrl
+            ? `<a class="btn btn-primary" href="${p.primaryUrl}" target="_blank" rel="noopener">${p.primaryText}</a>`
+            : `<span class="btn btn-locked">${p.primaryText}</span>`;
+          const secondaryBtn = p.secondaryUrl
+            ? `<a class="btn btn-secondary" href="${p.secondaryUrl}" target="_blank" rel="noopener">${p.secondaryText}</a>`
+            : "";
+
+          return `
+            <article class="card" style="animation-delay: ${idx * 60}ms">
+              <div>
+                <div class="card-top">
+                  <span class="card-code">${p.code}</span>
+                  <span class="badge ${p.status}">${p.statusLabel}</span>
+                </div>
+                <div class="card-head">
+                  <div class="card-icon">${p.icon}</div>
+                  <h2>${p.name}</h2>
+                </div>
+                <p>${p.description}</p>
+                <div class="tags">${tags}</div>
+              </div>
+              <div class="card-actions">
+                ${primaryBtn}
+                ${secondaryBtn}
+              </div>
+            </article>
+          `;
+        })
+        .join("");
+
+      attachTiltEffect();
+    }
+
+    // 3D Tilt + Cursor Spotlight on Cards
+    function attachTiltEffect() {
+      document.querySelectorAll(".card").forEach((card) => {
+        card.addEventListener("mousemove", (e) => {
+          const rect = card.getBoundingClientRect();
+          const x = e.clientX - rect.left;
+          const y = e.clientY - rect.top;
+          const rx = ((y - rect.height / 2) / rect.height) * -7;
+          const ry = ((x - rect.width / 2) / rect.width) * 7;
+
+          card.style.setProperty("--mx", `${x}px`);
+          card.style.setProperty("--my", `${y}px`);
+          card.style.transform = `perspective(900px) rotateX(${rx}deg) rotateY(${ry}deg) translateY(-4px)`;
+        });
+
+        card.addEventListener("mouseleave", () => {
+          card.style.transform = "perspective(900px) rotateX(0) rotateY(0) translateY(0)";
+        });
+      });
+    }
+
+    filterButtons.forEach((btn) => {
+      btn.addEventListener("click", () => {
+        filterButtons.forEach((b) => b.classList.remove("active"));
+        btn.classList.add("active");
+        activeFilter = btn.dataset.filter;
+        renderProjects();
+      });
+    });
+
+    searchInput.addEventListener("input", renderProjects);
+    renderProjects();
+
+    // Interactive Neural Particle Canvas
+    const canvas = document.getElementById("neural-bg");
+    const ctx = canvas.getContext("2d");
+    let w, h, particles;
+    const mouse = { x: null, y: null };
+
+    function resize() {
+      w = canvas.width = window.innerWidth;
+      h = canvas.height = window.innerHeight;
+      const count = Math.min(75, Math.floor((w * h) / 18000));
+      particles = Array.from({ length: count }, () => ({
+        x: Math.random() * w,
+        y: Math.random() * h,
+        vx: (Math.random() - 0.5) * 0.45,
+        vy: (Math.random() - 0.5) * 0.45,
+        r: Math.random() * 1.8 + 0.7
+      }));
+    }
+
+    window.addEventListener("resize", resize);
+    window.addEventListener("mousemove", (e) => {
+      mouse.x = e.clientX;
+      mouse.y = e.clientY;
+    });
+    window.addEventListener("mouseout", () => {
+      mouse.x = null;
+      mouse.y = null;
+    });
+
+    function animate() {
+      ctx.clearRect(0, 0, w, h);
+
+      for (let i = 0; i < particles.length; i++) {
+        const p = particles[i];
+        p.x += p.vx;
+        p.y += p.vy;
+
+        if (p.x < 0 || p.x > w) p.vx *= -1;
+        if (p.y < 0 || p.y > h) p.vy *= -1;
+
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+        ctx.fillStyle = "rgba(0, 240, 255, 0.55)";
+        ctx.fill();
+
+        for (let j = i + 1; j < particles.length; j++) {
+          const q = particles[j];
+          const dist = Math.hypot(p.x - q.x, p.y - q.y);
+          if (dist < 130) {
+            ctx.beginPath();
+            ctx.moveTo(p.x, p.y);
+            ctx.lineTo(q.x, q.y);
+            ctx.strokeStyle = `rgba(0, 240, 255, ${(1 - dist / 130) * 0.16})`;
+            ctx.lineWidth = 0.8;
+            ctx.stroke();
+          }
+        }
+
+        if (mouse.x !== null) {
+          const mDist = Math.hypot(p.x - mouse.x, p.y - mouse.y);
+          if (mDist < 170) {
+            ctx.beginPath();
+            ctx.moveTo(p.x, p.y);
+            ctx.lineTo(mouse.x, mouse.y);
+            ctx.strokeStyle = `rgba(124, 58, 237, ${(1 - mDist / 170) * 0.35})`;
+            ctx.lineWidth = 1;
+            ctx.stroke();
+          }
+        }
+      }
+      requestAnimationFrame(animate);
+    }
+
+    resize();
+    animate();
+  </script>
+</body>
+</html>
